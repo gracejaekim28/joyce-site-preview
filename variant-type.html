@@ -571,8 +571,7 @@
     .footer .locale { margin: .75rem 0 0; font-variant-numeric: tabular-nums; }
     /* Bingsoo, a small ink-wash drawing, stretches out on the line of the locale. Hover, focus or a
        tap shows a hand-cut note above him while he makes biscuits: the drawing is cut into layers
-       (rear, chest and head, and each foreleg, feathered at the joins so no seam shows) and the
-       forelegs knead in turn for three slow cycles, then rest. Esc or moving away hides the note.
+       (rear, chest and head, and each foreleg) and the forelegs knead in turn until he is left alone. Esc or moving away hides the note.
        Multiply lets the paper (or a variant's tint) show through the white fur. */
     .bingsoo { position: relative; }
     .cat-btn {
@@ -590,19 +589,12 @@
     .cat-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
     .cat-front { transform-origin: 34% 85%; }
     .leg-far { transform-origin: 70.6% 78.2%; }
-    .leg-near { transform-origin: 69.7% 87.4%; }
-    .bingsoo:is(.is-open, :has(:focus-visible)):not(.is-quiet) .leg-far { animation: knead-a .8s ease-in-out 3; }
-    .bingsoo:is(.is-open, :has(:focus-visible)):not(.is-quiet) .leg-near { animation: knead-b .8s ease-in-out 3; }
-    .bingsoo:is(.is-open, :has(:focus-visible)):not(.is-quiet) .cat-front { animation: knead-dip .4s ease-in-out 6; }
-    /* Making biscuits: each foreleg swings from the shoulder, one lifting and drawing back while the
-       other presses forward and down, then they swap; the chest dips a touch with every press. */
-    @keyframes knead-a { 25% { transform: translate(-1.2%, -.6%) rotate(-2.5deg); } 75% { transform: translate(.3%, .2%) rotate(.6deg); } }
-    @keyframes knead-b { 25% { transform: translate(.3%, .2%) rotate(.6deg); } 75% { transform: translate(-1.2%, -.6%) rotate(-2.5deg); } }
-    @keyframes knead-dip { 50% { transform: translateY(1.5%); } }
+    .leg-near { transform-origin: 69.7% 92.6%; }
+    /* Making biscuits is driven by the script below (it loops while active and finishes the stroke
+       it is on when stopped). Each foreleg pivots at the shoulder, so the paw lifts, reaches and
+       presses down while the shoulder stays tucked under the chest. */
+    .cat-layer { will-change: transform; }
     @media (hover: hover) {
-      .bingsoo:hover:not(.is-quiet) .leg-far { animation: knead-a .8s ease-in-out 3; }
-      .bingsoo:hover:not(.is-quiet) .leg-near { animation: knead-b .8s ease-in-out 3; }
-      .bingsoo:hover:not(.is-quiet) .cat-front { animation: knead-dip .4s ease-in-out 6; }
       .bingsoo:hover:not(.is-quiet) .cat-tip { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .18s ease-out, translate .18s ease-out; }
     }
     .cat-tip {
@@ -1267,6 +1259,54 @@
         box.classList.add('is-quiet');
       }
     });
+
+    // Making biscuits. One stroke per paw: lift and reach (quick, eased out), press down and push a
+    // little past rest (slower), then hold while the other paw goes. The paws alternate half a cycle
+    // apart and the chest settles slightly into each press. While active it loops; when stopped,
+    // every layer finishes the cycle it is on and comes to rest on the original drawing.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const CYCLE = 1100;
+    const stroke = [
+      { offset: 0, transform: 'rotate(0deg)', easing: 'cubic-bezier(.3, 0, .2, 1)' },
+      { offset: .2, transform: 'rotate(-3.4deg)', easing: 'cubic-bezier(.45, 0, .55, 1)' },
+      { offset: .42, transform: 'rotate(.7deg)', easing: 'ease-out' },
+      { offset: .56, transform: 'rotate(.35deg)', easing: 'ease-in-out' },
+      { offset: 1, transform: 'rotate(0deg)' },
+    ];
+    const settle = [
+      { offset: 0, transform: 'translateY(0)', easing: 'ease-in-out' },
+      { offset: .42, transform: 'translateY(.7%)', easing: 'ease-in-out' },
+      { offset: 1, transform: 'translateY(0)' },
+    ];
+    const parts = [
+      ['.leg-far', stroke, CYCLE, 0],
+      ['.leg-near', stroke, CYCLE, CYCLE / 2],
+      ['.cat-front', settle, CYCLE / 2, 0],
+    ].map(([sel, frames, duration, shift]) => ({ el: box.querySelector(sel), frames, duration, shift })).filter(x => x.el);
+    let anims = [];
+    const kneading = () => box.classList.contains('is-open') || box.contains(document.activeElement) && btn.matches(':focus-visible') || box.matches(':hover') && matchMedia('(hover: hover)').matches;
+    const start = () => {
+      if (reduce.matches || box.classList.contains('is-quiet')) return;
+      if (anims.length) { anims.forEach(a => a.effect.updateTiming({ iterations: Infinity })); return; }
+      anims = parts.map(({ el, frames, duration, shift }) => {
+        const a = el.animate(frames, { duration, iterations: Infinity });
+        a.currentTime = (duration - shift) % duration;
+        return a;
+      });
+    };
+    const stop = () => {
+      anims.forEach(a => {
+        const { duration } = a.effect.getTiming();
+        a.effect.updateTiming({ iterations: Math.floor(a.currentTime / duration) + 1 });
+      });
+      const done = anims;
+      Promise.all(done.map(a => a.finished.catch(() => {}))).then(() => {
+        if (anims === done && !kneading()) { done.forEach(a => a.cancel()); anims = []; }
+      });
+    };
+    const update = () => requestAnimationFrame(() => (kneading() && !box.classList.contains('is-quiet') ? start() : stop()));
+    ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'click'].forEach(t => box.addEventListener(t, update));
+    addEventListener('keydown', e => { if (e.key === 'Escape') update(); });
   })();
   </script>
 </body>
