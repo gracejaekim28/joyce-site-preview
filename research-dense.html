@@ -773,6 +773,7 @@
       .nav a[aria-current] { background: Highlight; color: HighlightText; }
       .close, .cta { border: 1px solid ButtonText; }
     }
+    .nobr { white-space: nowrap; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
     /* Dense comparison variant: same content and palette, less empty space. */
@@ -792,7 +793,6 @@
     .project :is(.description, .body-copy, .awards) { color: var(--ink); }
     .project .description, .project .body-copy, .about-copy, .prose { font-size: 1.125rem; line-height: 1.65; }
     .awards { font-size: 1.0625rem; }
-    .nobr { white-space: nowrap; }
     .card-awards { margin: 0 0 1rem; font-size: 1rem; line-height: 1.5; }
     .card-awards li + li { margin-top: .375rem; }
     .feedback blockquote { color: var(--ink); font-size: 1.0625rem; }
