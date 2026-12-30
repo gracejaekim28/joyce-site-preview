@@ -474,10 +474,10 @@
     .teach-intro { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2.5rem clamp(3rem, 7vw, 6.5rem); align-items: start; }
     .timeline .label { margin-bottom: 1.5rem; }
     .tl { position: relative; display: flex; flex-direction: column; gap: 1.75rem; margin: 0; padding: 0 0 0 2rem; list-style: none; }
-    .tl::after { content: ""; position: absolute; left: .3rem; top: .6rem; bottom: .6rem; width: 1px; background: var(--ink); }
+    .tl::after { content: ""; position: absolute; left: .3rem; top: .6rem; bottom: .6rem; width: 1px; background: var(--ink); z-index: 0; }
     .tl li { position: relative; }
-    .tl li::after { content: ""; position: absolute; left: calc(-2rem + .3rem - 5px); top: calc(.35rem + .78em - 5.5px); width: 11px; height: 11px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 0 1px var(--ink); transition: background-color .2s; font-size: 1.1875rem; }
-    .tl li:has(.is-shown)::after { background: var(--ink); }
+    .tl li::after { content: ""; position: absolute; left: calc(-2rem + .3rem - 5px); top: calc(.35rem + .78em - 5.5px); width: 11px; height: 11px; border-radius: 50%; z-index: 1; background: linear-gradient(var(--sc), var(--sc)), var(--paper); box-shadow: 0 0 0 1px var(--ink); transition: background .2s; font-size: 1.1875rem; }
+    .tl li:has(.is-shown)::after { background: linear-gradient(var(--ink), var(--ink)), var(--paper); }
     .tl-entry {
       display: block; margin: 0; padding: .35rem 0; border: 0; background: none; color: var(--ink);
       font: inherit; font-size: 1.1875rem; line-height: 1.45; text-align: start; cursor: pointer;
