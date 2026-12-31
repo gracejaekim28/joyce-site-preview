@@ -129,6 +129,10 @@
         linear-gradient(#000 0 0) .2em var(--band-y) / max(0px, calc(100% - .4em)) var(--band-h) no-repeat;
       mask-composite: add, add, intersect, add, add, add;
     }
+    /* WebKit (Safari, and every browser on iOS) paints nothing at all for a masked inline box that
+       wraps onto a second line, so the hand-cut edge is opt-in: the script adds .cut only while a
+       highlight sits on a single line. Wrapped highlights, and pages without JS, keep plain blocks. */
+    :is(.hl, .statement mark, .tl-name):not(.cut) { mask: none; }
     .hl, .statement mark { mix-blend-mode: multiply; }
     .hl.gap-l, .statement mark.gap-l { padding-left: .08em; margin-left: .06em; }
     .hl.gap-r, .statement mark.gap-r { padding-right: .08em; margin-right: .06em; }
@@ -913,6 +917,15 @@
       e.style.setProperty('--end-r', `var(--end-r${(h >>> 6) % 4 + 1})`);
       e.style.setProperty('--rx', ((h >>> 9) % 600) / 100 + 'em');
     });
+    // The hand-cut mask goes only on highlights that fit on one line (see .cut in the CSS).
+    const cut = () => document.querySelectorAll('.hl, .statement mark, .tl-name').forEach(e => {
+      const r = [...e.getClientRects()].filter(r => r.width > 0);
+      e.classList.toggle('cut', r.length === 1);
+    });
+    cut();
+    const ro = new ResizeObserver(cut);
+    document.querySelectorAll('.hl, .statement mark, .tl-name').forEach(e => ro.observe(e.parentElement.closest('p, li, h1, h2, h3, div, dd, dt, figcaption, section') || e.parentElement));
+    document.fonts?.ready.then(cut);
     // Every highlight gets its own fill; each new hover or focus picks a fresh one.
     document.querySelectorAll('.hl, .close, .cta').forEach((el, i) => { paint(el, P[(i * 3 + 1) % P.length]); el.style.setProperty('--hb', el.dataset.c); });
     const repaint = (a, from) => {
